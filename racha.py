@@ -10,11 +10,26 @@ def ver(datos):
     for _, p in d[(d["HomeTeam"] == eq) | (d["AwayTeam"] == eq)].tail(5).iterrows():
         casa = p["HomeTeam"] == eq
         x, y = ("H", "A") if casa else ("A", "H")
+        gf, gc = int(p["FT" + x + "G"]), int(p["FT" + y + "G"])
+        marca = "✅" if gf > gc else "➖" if gf == gc else "❌"
         filas.append({"Fecha": p["Date"], "Rival": p["AwayTeam"] if casa else p["HomeTeam"],
+                      "Resultado": f"{marca} {int(p['FTHG'])}-{int(p['FTAG'])}",
                       "Córners": p[x + "C"], "Tiros a puerta": p[x + "ST"],
                       "Tiros no a puerta": p[x + "S"] - p[x + "ST"], "Amarillas": p[x + "Y"]})
     t = pd.DataFrame(filas)
     st.dataframe(t, hide_index=True)
-    for col, linea in {"Córners": 6, "Tiros a puerta": 4, "Tiros no a puerta": 6, "Amarillas": 2}.items():
+
+    tarjetas = [("🚩", "Córners", 6, "#22c55e"), ("🎯", "Tiros a puerta", 4, "#38bdf8"),
+                ("💨", "Tiros no a puerta", 6, "#c084fc"), ("🟨", "Amarillas", 2, "#facc15")]
+    html = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">'
+    for icono, col, linea, color in tarjetas:
         veces = int((t[col] > linea).sum())
-        st.write(f"**{col}**: media {t[col].mean():.1f}. Más de {linea} en {veces} de {len(t)} partidos.")
+        ancho = 100 * veces / len(t)
+        html += (f'<div style="background:#16233a;border-top:5px solid {color};border-radius:12px;padding:12px;text-align:center;color:white">'
+                 f'<div>{icono} {col}</div>'
+                 f'<div style="font-size:34px;font-weight:bold;color:{color}">{t[col].mean():.1f}</div>'
+                 f'<div style="font-size:12px">de media</div>'
+                 f'<div style="background:#334155;border-radius:6px;height:8px;margin:8px 0">'
+                 f'<div style="background:{color};width:{ancho}%;height:8px;border-radius:6px"></div></div>'
+                 f'<div style="font-size:13px">Más de {linea}: <b>{veces} de {len(t)}</b></div></div>')
+    st.markdown(html + "</div>", unsafe_allow_html=True)
