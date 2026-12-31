@@ -107,7 +107,7 @@ def ver_partidos():
     filas.append({"Dato": "Tiros no a puerta", a: round(l - lp, 1), b: round(v - vp, 1), "Total": round(l - lp + v - vp, 1)})
     st.dataframe(pd.DataFrame(filas), hide_index=True)
 
-t1, t2, t3 = st.tabs(["⚽ Partidos", "🏆 Clasificación", "📈 Rachas"])
+t1, t2, t3, t4 = st.tabs(["⚽ Partidos", "🏆 Clasificación", "📈 Rachas", "👟 Jugadores"])
 with t1:
     ver_partidos()
 with t2:
@@ -115,5 +115,5 @@ with t2:
 with t3:
     racha.ver(datos)
 import jugadores
-with t1:
+with t4:
     jugadores.ver(cod)
