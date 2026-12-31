@@ -74,6 +74,7 @@ def ver_partidos():
     else:
         st.write("Ahora mismo ninguna cumple los requisitos.")
 
+    import combinada; combinada.ver(mejores)
     st.subheader("Detalle del partido")
     f = partidos[st.selectbox("Partido", list(partidos), key="det" + cod)]
     a, b = f["HomeTeam"], f["AwayTeam"]
