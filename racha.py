@@ -1,13 +1,30 @@
-﻿import pandas as pd
+import pandas as pd
 import streamlit as st
 
 def ver(datos):
-    st.subheader("Últimos 5 partidos")
+    st.subheader("Rachas")
     d = datos.assign(F=pd.to_datetime(datos["Date"], dayfirst=True)).sort_values("F")
     equipos = sorted(set(d[d["F"] >= "2026-07-01"]["HomeTeam"]))
     eq = st.selectbox("Equipo", equipos, key="racha")
+    periodo = st.radio("Periodo", ["Últimos 5", "Últimos 10", "Temporada"], horizontal=True)
+    donde = st.radio("Partidos", ["Todos", "Solo local", "Solo visitante"], horizontal=True)
+
+    if donde == "Solo local":
+        d = d[d["HomeTeam"] == eq]
+    elif donde == "Solo visitante":
+        d = d[d["AwayTeam"] == eq]
+    else:
+        d = d[(d["HomeTeam"] == eq) | (d["AwayTeam"] == eq)]
+    if periodo == "Temporada":
+        d = d[d["F"] >= "2026-07-01"]
+    else:
+        d = d.tail(5 if periodo == "Últimos 5" else 10)
+    if d.empty:
+        st.info("No hay partidos con ese filtro.")
+        return
+
     filas = []
-    for _, p in d[(d["HomeTeam"] == eq) | (d["AwayTeam"] == eq)].tail(5).iterrows():
+    for _, p in d.iterrows():
         casa = p["HomeTeam"] == eq
         x, y = ("H", "A") if casa else ("A", "H")
         gf, gc = int(p["FT" + x + "G"]), int(p["FT" + y + "G"])
