@@ -6,7 +6,8 @@ import emojis, estilo, clasificacion, racha, calendario
 estilo.aplicar()
 web = "https://www.football-data.co.uk/"
 ligas = {"LaLiga": "SP1", "Segunda": "SP2", "Premier League": "E0", "Championship": "E1", "Serie A": "I1", "Serie B": "I2", "Bundesliga": "D1", "Ligue 1": "F1", "Portugal": "P1", "Holanda": "N1", "Belgica": "B1", "Turquia": "T1", "Grecia": "G1", "Escocia": "SC0"}
-cod = ligas[st.selectbox("Liga", list(ligas))]
+banderas = {"LaLiga": "🇪🇸", "Segunda": "🇪🇸 2", "Premier League": "🏴󠁧󠁢󠁥󠁮󠁧󠁿", "Championship": "🏴󠁧󠁢󠁥󠁮󠁧󠁿 2", "Serie A": "🇮🇹", "Serie B": "🇮🇹 2", "Bundesliga": "🇩🇪", "Ligue 1": "🇫🇷", "Portugal": "🇵🇹", "Holanda": "🇳🇱", "Belgica": "🇧🇪", "Turquia": "🇹🇷", "Grecia": "🇬🇷", "Escocia": "🏴󠁧󠁢󠁳󠁣󠁴󠁿"}
+cod = ligas[st.selectbox("Liga", list(ligas), format_func=lambda x: f"{banderas[x]} {x}")]
 anterior = pd.read_csv(web + "mmz4281/2526/" + cod + ".csv")
 actual = pd.read_csv(web + "mmz4281/2627/" + cod + ".csv")
 datos = pd.concat([anterior, actual]).dropna(subset=["FTHG", "FTAG"])
