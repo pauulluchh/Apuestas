@@ -26,7 +26,7 @@ if not hasattr(st, "_emojis"):
     def nuevo_menu(label, options, *args, **kw):
         if not args:
             kw.setdefault("format_func", con)
-        return menu(label, options, *args, **kw)
+        return menu(label, options, *args, filter_mode=None, **kw)
 
     def nueva_tabla(data, *args, **kw):
         cols = [c for c in ("Equipo", "Rival") if c in getattr(data, "columns", [])]
