@@ -118,3 +118,5 @@ with t3:
 import jugadores
 with t4:
     jugadores.ver(cod)
+import calculadora
+calculadora.ver()
