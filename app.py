@@ -114,3 +114,6 @@ with t2:
     clasificacion.ver(datos)
 with t3:
     racha.ver(datos)
+import jugadores
+with t1:
+    jugadores.ver(cod)
