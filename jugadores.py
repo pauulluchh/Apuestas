@@ -58,9 +58,30 @@ def ver(cod):
             return
         t = pd.DataFrame([{"Mercado": k[0], "Jugador": k[1], "Apuesta": k[2], "Cuota": round(c, 2), "Prob. según cuota %": round(100 / c), "Casa": casa} for k, (c, casa) in mejores.items()])
         for nombre in mercados.values():
-            parte = t[t["Mercado"] == nombre].drop(columns="Mercado").sort_values("Cuota")
+            parte = unir(t[t["Mercado"] == nombre]).drop(columns="Mercado").sort_values("Cuota")
             if not parte.empty:
                 st.markdown(f"**{nombre}**")
                 st.dataframe(parte, hide_index=True)
     except Exception as error:
         st.warning(f"No se han podido cargar los jugadores: {error}")
+def unir(df):
+    import unicodedata
+    from difflib import SequenceMatcher
+
+    def clave(nombre):
+        s = unicodedata.normalize("NFKD", nombre.lower())
+        s = "".join(c for c in s if not unicodedata.combining(c))
+        return " ".join(sorted(s.replace("-", "").replace(".", "").split()))
+
+    vistos, cambios = {}, {}
+    for nombre in sorted(df["Jugador"].unique(), key=lambda n: (len(n.split()), len(n)), reverse=True):
+        k = clave(nombre)
+        iguales = [v for v in vistos if v == k or SequenceMatcher(None, v, k).ratio() >= 0.9]
+        if not iguales and " " not in k:
+            iguales = [v for v in vistos if k in v.split()]
+        if len(iguales) == 1 or k in iguales:
+            cambios[nombre] = vistos[k if k in iguales else iguales[0]]
+        else:
+            vistos[k] = cambios[nombre] = nombre
+    df = df.assign(Jugador=df["Jugador"].map(cambios))
+    return df.sort_values("Cuota", ascending=False).drop_duplicates(["Jugador", "Apuesta"])
