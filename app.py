@@ -12,6 +12,7 @@ anterior = pd.read_csv(web + "mmz4281/2526/" + cod + ".csv")
 actual = pd.read_csv(web + "mmz4281/2627/" + cod + ".csv")
 datos = pd.concat([anterior, actual]).dropna(subset=["FTHG", "FTAG"])
 
+import detalles; detalles.escudos(cod)
 def poisson(k, m):
     return m ** k * math.exp(-m) / math.factorial(k)
 
@@ -97,6 +98,7 @@ def ver_partidos():
     st.dataframe(pd.DataFrame([{"Casa": casa, "Gana " + a: f.get(c + "H"), "Empate": f.get(c + "D"), "Gana " + b: f.get(c + "A")} for casa, c in {"Bet365": "B365", "Bwin": "BW"}.items()]), hide_index=True)
 
     import mas; mas.ver(previsto, poisson, a, b)
+    import detalles; detalles.cara_a_cara(web, cod, a, b)
     st.subheader("Estadísticas esperadas")
     filas = []
     for nombre, (cl, cv) in {"Goles": ("FTHG", "FTAG"), "Tiros": ("HS", "AS"), "Tiros a puerta": ("HST", "AST"), "Córners": ("HC", "AC"), "Amarillas": ("HY", "AY")}.items():
