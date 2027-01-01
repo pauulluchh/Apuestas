@@ -2,6 +2,10 @@ import math
 import pandas as pd
 import streamlit as st
 
+@st.cache_resource
+def almacen():
+    return {"boleto": {}, "cuotas": {}}
+
 def extras(previsto, poisson, partidos):
     filas = []
     for f in partidos.values():
@@ -24,22 +28,25 @@ def extras(previsto, poisson, partidos):
     return filas
 
 def cambiar(key, filas):
-    boleto = st.session_state.boleto
+    datos = almacen()
     for i, cambio in st.session_state[key]["edited_rows"].items():
         f = filas[int(i)]
+        clave = (f["Partido"], f["Apuesta"])
         if cambio.get("Cuota"):
-            st.session_state.cuotas[(f["Partido"], f["Apuesta"])] = cambio["Cuota"]
-        cuota = cambio.get("Cuota") or f["Cuota"]
-        elegida = boleto.get(f["Partido"], ("",))[0] == f["Apuesta"]
-        if cambio.get("✔", elegida):
-            boleto[f["Partido"]] = (f["Apuesta"], cuota, f["Prob %"] / 100)
-        elif elegida:
-            boleto.pop(f["Partido"])
+            datos["cuotas"][clave] = cambio["Cuota"]
+        if cambio.get("✔", clave in datos["boleto"]):
+            datos["boleto"][clave] = (cambio.get("Cuota") or f["Cuota"], f["Prob %"] / 100)
+        else:
+            datos["boleto"].pop(clave, None)
     st.session_state.version += 1
 
+def vaciar():
+    almacen()["boleto"].clear()
+    st.session_state.version = st.session_state.get("version", 0) + 1
+
 def ver(mejores, previsto, poisson, partidos):
-    boleto = st.session_state.setdefault("boleto", {})
-    cuotas = st.session_state.setdefault("cuotas", {})
+    datos = almacen()
+    boleto, cuotas = datos["boleto"], datos["cuotas"]
     version = st.session_state.setdefault("version", 0)
     filas = []
     for m in mejores + extras(previsto, poisson, partidos):
@@ -49,28 +56,30 @@ def ver(mejores, previsto, poisson, partidos):
         filas.append({"Partido": m["Partido"], "Apuesta": m["Apuesta"], "Prob %": p, "Cuota": float(cuota),
                       "Tipo": "Real" if real else "≈ estimada",
                       "Valor %": round(p * real - 100) if real else None, "Aviso": m.get("Aviso", "")})
-    if not filas:
+    if filas:
+        filas.sort(key=lambda f: (f["Valor %"] or 0, f["Prob %"]), reverse=True)
+        t = pd.DataFrame(filas)
+        t.insert(0, "✔", [(f["Partido"], f["Apuesta"]) in boleto for f in filas])
+        key = f"tabla {version} {filas[0]['Partido']}"
+        st.data_editor(t, key=key, hide_index=True,
+                       disabled=["Partido", "Apuesta", "Prob %", "Tipo", "Valor %", "Aviso"],
+                       column_config={"Cuota": st.column_config.NumberColumn(min_value=1.01, step=0.01, format="%.2f")},
+                       on_change=cambiar, args=(key, filas))
+        st.caption("≈ estimada: no es de ninguna casa.")
+    else:
         st.write("Ahora mismo ninguna cumple los requisitos.")
-        return
-    filas.sort(key=lambda f: (f["Valor %"] or 0, f["Prob %"]), reverse=True)
-    t = pd.DataFrame(filas)
-    t.insert(0, "✔", [boleto.get(f["Partido"], ("",))[0] == f["Apuesta"] for f in filas])
-    key = f"tabla {version} {filas[0]['Partido']}"
-    st.data_editor(t, key=key, hide_index=True,
-                   disabled=["Partido", "Apuesta", "Prob %", "Tipo", "Valor %", "Aviso"],
-                   column_config={"Cuota": st.column_config.NumberColumn(min_value=1.01, step=0.01, format="%.2f")},
-                   on_change=cambiar, args=(key, filas))
-    st.caption("≈ estimada: no es de ninguna casa. Puedes cambiarla por la real tocando dos veces la celda.")
 
     if not boleto:
         return
     st.subheader("🎟️ Mi combinada")
-    for partido, (apuesta, cuota, prob) in boleto.items():
+    for (partido, apuesta), (cuota, prob) in boleto.items():
         st.write(f"• {partido}: **{apuesta}** ({cuota:.2f})")
-    total = math.prod(c for _, c, _ in boleto.values())
-    prob = math.prod(p for _, _, p in boleto.values())
+    total = math.prod(c for c, _ in boleto.values())
+    prob = math.prod(p for _, p in boleto.values())
+    if len({partido for partido, _ in boleto}) < len(boleto):
+        st.warning("Hay varias apuestas del mismo partido: tu casa pagará otra cuota (a menudo menor). Comprueba además que no se contradigan.")
     dinero = st.number_input("Dinero a apostar (€)", min_value=0.0, value=5.0, step=1.0)
     st.metric("Cuota total", f"{total:.2f}")
     st.metric("Cobrarías", f"{dinero * total:.2f} €", f"{dinero * (total - 1):.2f} € de ganancia")
-    st.caption(f"Probabilidad de acertar todo según el modelo: {prob:.0%}. Con cuotas estimadas, el cobro es orientativo.")
-    st.button("Vaciar combinada", on_click=boleto.clear)
+    st.caption(f"Probabilidad orientativa de acertar todo: {prob:.0%}.")
+    st.button("Vaciar combinada", on_click=vaciar)
