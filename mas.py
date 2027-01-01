@@ -1,14 +1,17 @@
 import pandas as pd
 import streamlit as st
+from combinada import almacen
 
 def guardar(key, partido, filas):
-    boleto = st.session_state.setdefault("boleto", {})
+    boleto = almacen()["boleto"]
     for i, c in st.session_state[key]["edited_rows"].items():
         f = filas[int(i)]
-        if c.get("✔") and c.get("Tu cuota"):
-            boleto[partido] = (f["Apuesta"], c["Tu cuota"], f["Prob %"] / 100)
-        elif boleto.get(partido, ("",))[0] == f["Apuesta"]:
-            boleto.pop(partido)
+        clave = (partido, f["Apuesta"])
+        cuota = c.get("Tu cuota") or boleto.get(clave, (None,))[0]
+        if c.get("✔", clave in boleto) and cuota:
+            boleto[clave] = (cuota, f["Prob %"] / 100)
+        else:
+            boleto.pop(clave, None)
 
 def ver(previsto, poisson, a, b):
     st.subheader("➕ Más apuestas")
@@ -37,35 +40,14 @@ def ver(previsto, poisson, a, b):
         st.info("No hay datos suficientes.")
         return
     filas.sort(key=lambda f: f["Prob %"], reverse=True)
+    partido = f"{a} - {b}"
+    boleto = almacen()["boleto"]
     t = pd.DataFrame(filas)
-    t.insert(0, "✔", False)
-    t["Tu cuota"] = None
-    key = f"mas {a} {b} {tipo}"
+    t.insert(0, "✔", [(partido, f["Apuesta"]) in boleto for f in filas])
+    t["Tu cuota"] = [boleto.get((partido, f["Apuesta"]), (None,))[0] for f in filas]
+    t["Tu cuota"] = t["Tu cuota"].astype(float)
+    key = f"mas {st.session_state.get('version', 0)} {partido} {tipo}"
     st.data_editor(t, key=key, hide_index=True, disabled=["Apuesta", "Prob %", "Cuota mínima"],
                    column_config={"Tu cuota": st.column_config.NumberColumn(min_value=1.01, step=0.01)},
-                   on_change=guardar, args=(key, f"{a} - {b}", filas))
-    st.caption("Escribe tu cuota y marca ✔. Solo compensa, según el modelo, si supera la cuota mínima.")
-def destacadas(previsto, poisson, partidos):
-    st.subheader("🔥 Muy probables")
-    filas = []
-    for f in partidos.values():
-        a, b = f["HomeTeam"], f["AwayTeam"]
-        opciones = []
-        for nombre, cols, lineas in [("Goles", ("FTHG", "FTAG"), [1.5, 2.5, 3.5]),
-                                     ("Córners", ("HC", "AC"), [7.5, 8.5, 11.5]),
-                                     ("Tiros a puerta", ("HST", "AST"), [6.5, 7.5, 9.5]),
-                                     ("Amarillas", ("HY", "AY"), [2.5, 3.5, 5.5])]:
-            m = sum(previsto(a, b, *cols))
-            if pd.isna(m):
-                continue
-            for n in lineas:
-                menos = sum(poisson(k, m) for k in range(int(n) + 1))
-                for texto, p in [("más de", 1 - menos), ("menos de", menos)]:
-                    if 0.8 <= p <= 0.9:
-                        opciones.append((p, f"{nombre}: {texto} {n}"))
-        for p, apuesta in sorted(opciones)[:3]:
-            filas.append({"Partido": f"{a} - {b}", "Apuesta": apuesta, "Prob %": round(p * 100), "Cuota mínima": round(1 / p, 2)})
-    if filas:
-        st.dataframe(pd.DataFrame(filas), hide_index=True)
-    else:
-        st.write("Ahora mismo no hay ninguna.")
+                   on_change=guardar, args=(key, partido, filas))
+    st.caption("Escribe tu cuota y marca ✔.")
