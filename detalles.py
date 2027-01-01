@@ -73,4 +73,13 @@ def cara_a_cara(web, cod, a, b):
     except Exception:
         st.caption("No se han podido cargar los enfrentamientos.")
         return
-    d = d[((d["HomeTeam"] == a) & (d["AwayTeam"] == b)) | ((d["HomeTeam"] ==
+    d = d[((d["HomeTeam"] == a) & (d["AwayTeam"] == b)) | ((d["HomeTeam"] == b) & (d["AwayTeam"] == a))]
+    if d.empty:
+        st.caption("No hay enfrentamientos de liga recientes.")
+        return
+    d = d.assign(F=pd.to_datetime(d["Date"], dayfirst=True, format="mixed")).sort_values("F", ascending=False).head(6)
+    ga = sum((p.HomeTeam == a and p.FTHG > p.FTAG) or (p.AwayTeam == a and p.FTAG > p.FTHG) for p in d.itertuples())
+    empates = int((d["FTHG"] == d["FTAG"]).sum())
+    st.write(f"**{a}** {ga} victorias · {empates} empates · {len(d) - ga - empates} victorias **{b}**")
+    st.dataframe(pd.DataFrame([{"Fecha": p.F.strftime("%d/%m/%Y"), "Local": p.HomeTeam,
+                                "Marcador": f"{int(p.FTHG)}-{int(p.FTAG)}", "Visitante": p.AwayTeam} for p in d.itertuples()]), hide_index=True)
