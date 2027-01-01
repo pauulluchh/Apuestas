@@ -2,28 +2,68 @@ import math
 import pandas as pd
 import streamlit as st
 
+def extras(previsto, poisson, partidos):
+    filas = []
+    for f in partidos.values():
+        a, b = f["HomeTeam"], f["AwayTeam"]
+        opciones = []
+        for nombre, cols, lineas in [("Goles", ("FTHG", "FTAG"), [0.5, 1.5, 3.5, 4.5]),
+                                     ("Córners", ("HC", "AC"), [7.5, 8.5, 11.5]),
+                                     ("Tiros a puerta", ("HST", "AST"), [6.5, 7.5, 9.5]),
+                                     ("Amarillas", ("HY", "AY"), [2.5, 3.5, 5.5])]:
+            m = sum(previsto(a, b, *cols))
+            if pd.isna(m):
+                continue
+            for n in lineas:
+                menos = sum(poisson(k, m) for k in range(int(n) + 1))
+                for texto, p in [("más de", 1 - menos), ("menos de", menos)]:
+                    if 0.8 <= p <= 0.9:
+                        opciones.append((p, f"{nombre}: {texto} {n}"))
+        for p, apuesta in sorted(opciones)[:3]:
+            filas.append({"Partido": f"{a} - {b}", "Apuesta": apuesta, "Probabilidad %": round(p * 100)})
+    return filas
+
 def cambiar(key, filas):
     boleto = st.session_state.boleto
     for i, cambio in st.session_state[key]["edited_rows"].items():
-        m = filas[int(i)]
-        if cambio.get("✔"):
-            boleto[m["Partido"]] = (m["Apuesta"], m["Cuota"], m["Probabilidad %"] / 100)
-        elif boleto.get(m["Partido"], ("",))[0] == m["Apuesta"]:
-            boleto.pop(m["Partido"])
+        f = filas[int(i)]
+        clave = (f["Partido"], f["Apuesta"])
+        if "Cuota" in cambio:
+            st.session_state.cuotas[clave] = cambio["Cuota"]
+        cuota = cambio.get("Cuota", f["Cuota"])
+        elegida = boleto.get(f["Partido"], ("",))[0] == f["Apuesta"]
+        if cambio.get("✔", elegida) and pd.notna(cuota) and cuota:
+            boleto[f["Partido"]] = (f["Apuesta"], cuota, f["Prob %"] / 100)
+        elif elegida:
+            boleto.pop(f["Partido"])
     st.session_state.version += 1
 
-def ver(mejores):
+def ver(mejores, previsto, poisson, partidos):
     boleto = st.session_state.setdefault("boleto", {})
+    cuotas = st.session_state.setdefault("cuotas", {})
     version = st.session_state.setdefault("version", 0)
-    filas = sorted(mejores, key=lambda m: m["Probabilidad %"], reverse=True)
+    filas = []
+    for m in mejores + extras(previsto, poisson, partidos):
+        p = m["Probabilidad %"]
+        cuota = cuotas.get((m["Partido"], m["Apuesta"]), m.get("Cuota"))
+        filas.append({"Partido": m["Partido"], "Apuesta": m["Apuesta"], "Prob %": p, "Cuota": cuota,
+                      "Cuota mínima": round(100 / p, 2),
+                      "Valor %": round(p * cuota - 100) if cuota else None, "Aviso": m.get("Aviso", "")})
+    if not filas:
+        st.write("Ahora mismo ninguna cumple los requisitos.")
+        return
+    filas.sort(key=lambda f: (f["Valor %"] if f["Valor %"] is not None else 0, f["Prob %"]), reverse=True)
     t = pd.DataFrame(filas)
-    t.insert(0, "✔", [boleto.get(m["Partido"], ("",))[0] == m["Apuesta"] for m in filas])
+    t["Cuota"] = t["Cuota"].astype(float)
+    t.insert(0, "✔", [boleto.get(f["Partido"], ("",))[0] == f["Apuesta"] for f in filas])
     key = f"tabla {version} {filas[0]['Partido']}"
-    st.data_editor(t, key=key, hide_index=True, disabled=[c for c in t.columns if c != "✔"],
+    st.data_editor(t, key=key, hide_index=True,
+                   disabled=["Partido", "Apuesta", "Prob %", "Cuota mínima", "Valor %", "Aviso"],
+                   column_config={"Cuota": st.column_config.NumberColumn(min_value=1.01, step=0.01, format="%.2f")},
                    on_change=cambiar, args=(key, filas))
 
     if not boleto:
-        st.caption("Marca las casillas para crear tu combinada.")
+        st.caption("Marca las casillas (con cuota puesta) para crear tu combinada.")
         return
     st.subheader("🎟️ Mi combinada")
     for partido, (apuesta, cuota, prob) in boleto.items():
