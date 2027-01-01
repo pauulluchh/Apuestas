@@ -1,27 +1,31 @@
 import math
+import pandas as pd
 import streamlit as st
 
-def cambiar(partido, apuesta, cuota, prob, key):
+def cambiar(key, filas):
     boleto = st.session_state.boleto
-    if st.session_state[key]:
-        boleto[partido] = (apuesta, cuota, prob)
-    else:
-        boleto.pop(partido, None)
+    for i, cambio in st.session_state[key]["edited_rows"].items():
+        m = filas[int(i)]
+        if cambio.get("✔"):
+            boleto[m["Partido"]] = (m["Apuesta"], m["Cuota"], m["Probabilidad %"] / 100)
+        elif boleto.get(m["Partido"], ("",))[0] == m["Apuesta"]:
+            boleto.pop(m["Partido"])
+    st.session_state.version += 1
 
 def ver(mejores):
     boleto = st.session_state.setdefault("boleto", {})
-    st.markdown("**Marca las que quieras combinar**")
-    for m in mejores:
-        partido, apuesta = m["Partido"], m["Apuesta"]
-        key = f"chk {partido} {apuesta}"
-        st.session_state[key] = boleto.get(partido, ("",))[0] == apuesta
-        st.checkbox(f"{partido}: {apuesta} ({m['Cuota']:.2f})", key=key, on_change=cambiar,
-                    args=(partido, apuesta, m["Cuota"], m["Probabilidad %"] / 100, key))
+    version = st.session_state.setdefault("version", 0)
+    filas = sorted(mejores, key=lambda m: m["Probabilidad %"], reverse=True)
+    t = pd.DataFrame(filas)
+    t.insert(0, "✔", [boleto.get(m["Partido"], ("",))[0] == m["Apuesta"] for m in filas])
+    key = f"tabla {version} {filas[0]['Partido']}"
+    st.data_editor(t, key=key, hide_index=True, disabled=[c for c in t.columns if c != "✔"],
+                   on_change=cambiar, args=(key, filas))
 
-    st.subheader("🎟️ Mi combinada")
     if not boleto:
-        st.info("Todavía no has marcado ninguna apuesta.")
+        st.caption("Marca las casillas para crear tu combinada.")
         return
+    st.subheader("🎟️ Mi combinada")
     for partido, (apuesta, cuota, prob) in boleto.items():
         st.write(f"• {partido}: **{apuesta}** ({cuota:.2f})")
     total = math.prod(c for _, c, _ in boleto.values())
