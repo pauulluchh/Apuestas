@@ -70,11 +70,10 @@ def ver_partidos():
                                 "Cuota": round(c, 2), "Aviso": "⚠️ pocos datos" if pocos_datos(a, b) else ""})
     st.subheader("Mejores apuestas según el modelo")
     if mejores:
-        st.dataframe(pd.DataFrame(mejores).sort_values("Probabilidad %", ascending=False), hide_index=True)
+        import combinada; combinada.ver(mejores)
     else:
         st.write("Ahora mismo ninguna cumple los requisitos.")
 
-    import combinada; combinada.ver(mejores)
     st.subheader("Detalle del partido")
     f = partidos[st.selectbox("Partido", list(partidos), key="det" + cod)]
     a, b = f["HomeTeam"], f["AwayTeam"]
