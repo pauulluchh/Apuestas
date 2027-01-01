@@ -45,6 +45,7 @@ def cuotas_de(f, a, b):
 
 def ver_partidos():
     calendario.ver(cod)
+    import directo; directo.hoy(cod)
     fx = pd.read_csv(web + "fixtures.csv", encoding="utf-8-sig")
     fx = fx[fx["Div"] == cod].copy()
     fx["Cuando"] = pd.to_datetime(fx["Date"] + " " + fx["Time"], dayfirst=True).dt.tz_localize("Europe/London").dt.tz_convert("Europe/Madrid")
