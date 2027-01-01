@@ -27,12 +27,11 @@ def cambiar(key, filas):
     boleto = st.session_state.boleto
     for i, cambio in st.session_state[key]["edited_rows"].items():
         f = filas[int(i)]
-        clave = (f["Partido"], f["Apuesta"])
-        if "Cuota" in cambio:
-            st.session_state.cuotas[clave] = cambio["Cuota"]
-        cuota = cambio.get("Cuota", f["Cuota"])
+        if cambio.get("Cuota"):
+            st.session_state.cuotas[(f["Partido"], f["Apuesta"])] = cambio["Cuota"]
+        cuota = cambio.get("Cuota") or f["Cuota"]
         elegida = boleto.get(f["Partido"], ("",))[0] == f["Apuesta"]
-        if cambio.get("✔", elegida) and pd.notna(cuota) and cuota:
+        if cambio.get("✔", elegida):
             boleto[f["Partido"]] = (f["Apuesta"], cuota, f["Prob %"] / 100)
         elif elegida:
             boleto.pop(f["Partido"])
@@ -45,25 +44,25 @@ def ver(mejores, previsto, poisson, partidos):
     filas = []
     for m in mejores + extras(previsto, poisson, partidos):
         p = m["Probabilidad %"]
-        cuota = cuotas.get((m["Partido"], m["Apuesta"]), m.get("Cuota"))
-        filas.append({"Partido": m["Partido"], "Apuesta": m["Apuesta"], "Prob %": p, "Cuota": cuota,
-                      "Cuota mínima": round(100 / p, 2),
-                      "Valor %": round(p * cuota - 100) if cuota else None, "Aviso": m.get("Aviso", "")})
+        real = cuotas.get((m["Partido"], m["Apuesta"]), m.get("Cuota"))
+        cuota = real or max(round(93 / p, 2), 1.01)
+        filas.append({"Partido": m["Partido"], "Apuesta": m["Apuesta"], "Prob %": p, "Cuota": float(cuota),
+                      "Tipo": "Real" if real else "≈ estimada",
+                      "Valor %": round(p * real - 100) if real else None, "Aviso": m.get("Aviso", "")})
     if not filas:
         st.write("Ahora mismo ninguna cumple los requisitos.")
         return
-    filas.sort(key=lambda f: (f["Valor %"] if f["Valor %"] is not None else 0, f["Prob %"]), reverse=True)
+    filas.sort(key=lambda f: (f["Valor %"] or 0, f["Prob %"]), reverse=True)
     t = pd.DataFrame(filas)
-    t["Cuota"] = t["Cuota"].astype(float)
     t.insert(0, "✔", [boleto.get(f["Partido"], ("",))[0] == f["Apuesta"] for f in filas])
     key = f"tabla {version} {filas[0]['Partido']}"
     st.data_editor(t, key=key, hide_index=True,
-                   disabled=["Partido", "Apuesta", "Prob %", "Cuota mínima", "Valor %", "Aviso"],
+                   disabled=["Partido", "Apuesta", "Prob %", "Tipo", "Valor %", "Aviso"],
                    column_config={"Cuota": st.column_config.NumberColumn(min_value=1.01, step=0.01, format="%.2f")},
                    on_change=cambiar, args=(key, filas))
+    st.caption("≈ estimada: no es de ninguna casa. Puedes cambiarla por la real tocando dos veces la celda.")
 
     if not boleto:
-        st.caption("Marca las casillas (con cuota puesta) para crear tu combinada.")
         return
     st.subheader("🎟️ Mi combinada")
     for partido, (apuesta, cuota, prob) in boleto.items():
@@ -73,5 +72,5 @@ def ver(mejores, previsto, poisson, partidos):
     dinero = st.number_input("Dinero a apostar (€)", min_value=0.0, value=5.0, step=1.0)
     st.metric("Cuota total", f"{total:.2f}")
     st.metric("Cobrarías", f"{dinero * total:.2f} €", f"{dinero * (total - 1):.2f} € de ganancia")
-    st.caption(f"Probabilidad de acertar todo según el modelo: {prob:.0%}.")
+    st.caption(f"Probabilidad de acertar todo según el modelo: {prob:.0%}. Con cuotas estimadas, el cobro es orientativo.")
     st.button("Vaciar combinada", on_click=boleto.clear)
