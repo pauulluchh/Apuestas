@@ -14,6 +14,10 @@ def ver(datos):
             t["GC"] += int(gc)
             t["DG"] += int(gf - gc)
             t["Pts"] += 3 if gf > gc else 1 if gf == gc else 0
+    for eq, t in tabla.items():
+        suyos = d[(d["HomeTeam"] == eq) | (d["AwayTeam"] == eq)]
+        suyos = suyos.sort_values("Date", key=lambda s: pd.to_datetime(s, dayfirst=True)).tail(5)
+        t["Forma"] = "".join("⚪" if p.FTHG == p.FTAG else "🟢" if (p.FTHG > p.FTAG) == (p.HomeTeam == eq) else "🔴" for p in suyos.itertuples())
     c = pd.DataFrame(tabla.values()).sort_values(["Pts", "DG", "GF"], ascending=False)
     c.insert(0, "Pos", range(1, len(c) + 1))
     st.dataframe(c, hide_index=True)
