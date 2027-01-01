@@ -24,6 +24,6 @@ def ver(cod):
         s = cal.iloc[0]
         dia = s["F"].weekday()
         recogida = s["F"] - pd.Timedelta(days=(dia - (4 if dia in (4, 5, 6, 0) else 1)) % 7)
-        st.info(f"{s['HomeTeam']} - {s['AwayTeam']}, el {s['F']:%d/%m a las %H:%M}. Mira las cuotas a partir del {recogida:%d/%m} sobre las 19:00.")
+        st.info(f"Siguiente partido: {s['HomeTeam']} - {s['AwayTeam']}, el {s['F']:%d/%m a las %H:%M}.")
     except Exception as error:
         st.warning(f"No se ha podido cargar el calendario: {error}")
