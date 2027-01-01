@@ -122,3 +122,5 @@ calculadora.ver()
 import directo
 with t5:
     directo.live()
+import historial
+historial.ver(cod, datos, web, calcular, cuotas_de, previsto, poisson)
