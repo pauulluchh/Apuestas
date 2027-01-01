@@ -97,7 +97,6 @@ def ver_partidos():
     st.dataframe(pd.DataFrame([{"Casa": casa, "Gana " + a: f.get(c + "H"), "Empate": f.get(c + "D"), "Gana " + b: f.get(c + "A")} for casa, c in {"Bet365": "B365", "Bwin": "BW"}.items()]), hide_index=True)
 
     import mas; mas.ver(previsto, poisson, a, b)
-    import mas; mas.destacadas(previsto, poisson, partidos)
     st.subheader("Estadísticas esperadas")
     filas = []
     for nombre, (cl, cv) in {"Goles": ("FTHG", "FTAG"), "Tiros": ("HS", "AS"), "Tiros a puerta": ("HST", "AST"), "Córners": ("HC", "AC"), "Amarillas": ("HY", "AY")}.items():
