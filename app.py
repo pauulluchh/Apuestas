@@ -69,10 +69,7 @@ def ver_partidos():
                 mejores.append({"Partido": a + " - " + b, "Apuesta": k, "Probabilidad %": round(p * 100),
                                 "Cuota": round(c, 2), "Aviso": "⚠️ pocos datos" if pocos_datos(a, b) else ""})
     st.subheader("Mejores apuestas según el modelo")
-    if mejores:
-        import combinada; combinada.ver(mejores)
-    else:
-        st.write("Ahora mismo ninguna cumple los requisitos.")
+    import combinada; combinada.ver(mejores, previsto, poisson, partidos)
 
     st.subheader("Detalle del partido")
     f = partidos[st.selectbox("Partido", list(partidos), key="det" + cod)]
