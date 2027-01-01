@@ -105,10 +105,12 @@ def ver_partidos():
         filas.append({"Dato": nombre, a: round(l, 1), b: round(v, 1), "Total": round(l + v, 1)})
     l, v = previsto(a, b, "HS", "AS")
     lp, vp = previsto(a, b, "HST", "AST")
-    filas.append({"Dato": "Tiros no a puerta", a: round(l - lp, 1), b: round(v - vp, 1), "Total": round(l - lp + v - vp, 1)})
+import directo
+with t5:
+    directo.live()    filas.append({"Dato": "Tiros no a puerta", a: round(l - lp, 1), b: round(v - vp, 1), "Total": round(l - lp + v - vp, 1)})
     st.dataframe(pd.DataFrame(filas), hide_index=True)
 
-t1, t2, t3, t4 = st.tabs(["⚽ Partidos", "🏆 Clasificación", "📈 Rachas", "👟 Jugadores"])
+t1, t2, t3, t4, t5 = st.tabs(["⚽ Partidos", "🏆 Clasificación", "📈 Rachas", "👟 Jugadores", "🔴 Live"])
 with t1:
     ver_partidos()
 with t2:
