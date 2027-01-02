@@ -83,8 +83,7 @@ def ver_partidos():
     if pocos_datos(a, b):
         st.warning("⚠️ Pocos datos (recién llegado a la liga o pocos partidos): fíate menos de este cálculo.")
     cuotas = cuotas_de(f, a, b)
-    st.dataframe(pd.DataFrame([{"Resultado": k, "Probabilidad %": round(p * 100), "Cuota justa": round(1 / p, 2), "Cuota": round(cuotas[k], 2) if pd.notna(cuotas[k]) else None} for k, p in probs.items()]), hide_index=True)
-    st.caption("La cuota de 'o empate' es aproximada.")
+    import barra; barra.ver(a, b, probs, cuotas)
 
     st.subheader("Opciones con cuota media-baja")
     buenas = sorted([(k, p, cuotas[k]) for k, p in probs.items() if pd.notna(cuotas[k]) and 1.40 <= cuotas[k] <= 1.75], key=lambda x: x[1], reverse=True)[:3]
